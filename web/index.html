@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>YT Downloader</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script type="text/javascript" src="/eel.js"></script>
+  <style>
+    /* ── Reset & Base ──────────────────────────────────────── */
+    *,
+    *::before,
+    *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg-body: #08080f;
+      --bg-card: rgba(255, 255, 255, 0.025);
+      --bg-input: rgba(255, 255, 255, 0.05);
+      --border: rgba(255, 255, 255, 0.06);
+      --border-in: rgba(255, 255, 255, 0.08);
+      --tx1: #eaeaf0;
+      --tx2: #6e6e82;
+      --tx3: #44445a;
+      --accent: #ff3b5c;
+      --accent-dk: #d92e4a;
+      --glow: rgba(255, 59, 92, 0.25);
+      --success: #2dd4a8;
+      --error: #ff4757;
+      --r-sm: 10px;
+      --r-md: 14px;
+      --r-lg: 20px;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 24px;
+      background: linear-gradient(160deg, #08080f 0%, #0d1117 50%, #111827 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 36px 20px;
+      color: var(--tx1);
+      overflow-y: auto;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: radial-gradient(circle, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 24px 24px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 720px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ── Footer & GitHub Link Styles ─────────────────────── */
+    .footer {
+      text-align: center;
+      margin-top: 45px;
+      padding-bottom: 10px;
+      font-size: 19px !important;
+      color: var(--tx3);
+      /* لون خافت للـ Powered by */
+    }
+
+    .github-link {
+      color: var(--accent);
+      /* اللون الوردي/الأحمر الخاص بالتطبيق */
+      text-decoration: none;
+      font-weight: 700;
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      display: inline-block;
+      position: relative;
+    }
+
+    .github-link:hover {
+      color: #ffffff;
+      /* يتحول للأبيض الساطع */
+      transform: translateY(-2px);
+      /* يرتفع قليلاً للأعلى */
+      text-shadow: 0 0 15px var(--glow);
+      /* توهج حول الاسم */
+    }
+
+    /* إضافة خط أنيميشن تحت الاسم */
+    .github-link::after {
+      content: '';
+      position: absolute;
+      width: 0;
+      height: 1.5px;
+      bottom: -2px;
+      right: 0;
+      background-color: var(--accent);
+      transition: width 0.3s ease;
+    }
+
+    .github-link:hover::after {
+      width: 100%;
+      left: 0;
+    }
+
+    /* ── Header ────────────────────────────────────────────── */
+    .header {
+      text-align: center;
+      font-size: 36px;
+      margin-bottom: 28px;
+    }
+
+    .logo {
+      width: 80px;
+      height: 80px;
+      background: linear-gradient(135deg, #ff3b5c, #ff6b81);
+      border-radius: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+      box-shadow: 0 8px 30px var(--glow);
+    }
+
+    .logo svg {
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+    }
+
+    .header h1 {
+      font-size: 33px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #fff, #a0a0b8);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      color: transparent;
+    }
+
+    .header p {
+      color: var(--tx3);
+      font-size: 20px;
+      margin-top: 4px;
+    }
+
+    /* ── Card ──────────────────────────────────────────────── */
+    .card {
+      background: var(--bg-card);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      padding: 40px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+    }
+
+    /* ── Save Path Group ───────────────────────────────────── */
+    .path-group {
+      margin-bottom: 18px;
+    }
+
+    .path-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .path-row input {
+      flex: 1;
+      background: var(--bg-input);
+      border: 1px solid var(--border-in);
+      border-radius: var(--r-sm);
+      padding: 10px 14px;
+      color: var(--tx2);
+      font-size: 12px;
+      font-family: inherit;
+      outline: none;
+      transition: all .3s ease;
+      cursor: default;
+    }
+
+    .path-row input:focus {
+      border-color: rgba(255, 59, 92, 0.35);
+      color: var(--tx1);
+    }
+
+    .btn-browse {
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-in);
+      border-radius: var(--r-sm);
+      padding: 10px 14px;
+      color: var(--tx2);
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all .25s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-browse:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--tx1);
+      border-color: rgba(255, 59, 92, 0.3);
+    }
+
+    /* ── Input Group ───────────────────────────────────────── */
+    .input-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    .input-group input {
+      flex: 1;
+      background: var(--bg-input);
+      border: 1px solid var(--border-in);
+      border-radius: var(--r-md);
+      padding: 20px 24px;
+      color: var(--tx1);
+      font-size: 21px;
+      font-family: inherit;
+      outline: none;
+      transition: all .3s ease;
+    }
+
+    .input-group input:focus {
+      border-color: rgba(255, 59, 92, 0.45);
+      box-shadow: 0 0 0 3px rgba(255, 59, 92, 0.08);
+    }
+
+    .input-group input::placeholder {
+      color: var(--tx3);
+    }
+
+    /* ── Buttons ───────────────────────────────────────────── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: none;
+      border-radius: var(--r-md);
+      padding: 20px 30px;
+      font-size: 21px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all .25s ease;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #ff3b5c, var(--accent-dk));
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px var(--glow);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+
+    .btn-download {
+      width: 100%;
+      margin-top: 16px;
+      background: linear-gradient(135deg, #ff3b5c, var(--accent-dk));
+      color: #fff;
+      padding: 14px;
+    }
+
+    .btn-download:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px var(--glow);
+    }
+
+    .btn-download:active {
+      transform: translateY(0);
+    }
+
+    .btn-secondary {
+      width: 100%;
+      margin-top: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--tx2);
+      border: 1px solid var(--border-in);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--tx1);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none !important;
+      box-shadow: none !important;
+    }
+
+    /* ── Error Message ─────────────────────────────────────── */
+    .error-msg {
+      margin-top: 10px;
+      padding: 0 4px;
+      color: var(--error);
+      font-size: 13px;
+      font-weight: 500;
+      max-height: 0;
+      opacity: 0;
+      overflow: hidden;
+      transition: all .3s ease;
+    }
+
+    .error-msg.visible {
+      max-height: 60px;
+      opacity: 1;
+    }
+
+    /* ── Loader ─────────────────────────────────────────────── */
+    .loader {
+      text-align: center;
+      padding: 28px 0;
+    }
+
+    .loader p {
+      color: var(--tx2);
+      font-size: 13px;
+      margin-top: 14px;
+    }
+
+    .dot-pulse {
+      display: inline-flex;
+      gap: 6px;
+    }
+
+    .dot-pulse span {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+
+    .dot-pulse span:nth-child(2) {
+      animation-delay: 0.2s;
+    }
+
+    .dot-pulse span:nth-child(3) {
+      animation-delay: 0.4s;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      80%,
+      100% {
+        opacity: 0.25;
+        transform: scale(0.8);
+      }
+
+      40% {
+        opacity: 1;
+        transform: scale(1.1);
+      }
+    }
+
+    /* ── Video Info ─────────────────────────────────────────── */
+    .divider {
+      height: 1px;
+      margin: 22px 0;
+      background: linear-gradient(90deg, transparent, var(--border-in), transparent);
+    }
+
+    .video-info.hidden {
+      display: none;
+    }
+
+    .video-info.visible {
+      animation: slideDown .4s ease-out forwards;
+    }
+
+    .video-preview {
+      display: flex;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .thumb-wrapper {
+      position: relative;
+      flex-shrink: 0;
+      width: 140px;
+      border-radius: var(--r-sm);
+      overflow: hidden;
+    }
+
+    .thumb-wrapper img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16/9;
+      object-fit: cover;
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .duration-badge {
+      position: absolute;
+      bottom: 6px;
+      right: 6px;
+      background: rgba(0, 0, 0, 0.78);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .video-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .video-title {
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.4;
+      color: var(--tx1);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .channel-name {
+      color: var(--tx2);
+      font-size: 12px;
+      margin-top: 4px;
+    }
+
+    /* ── Select ─────────────────────────────────────────────── */
+    .format-group {
+      margin-top: 4px;
+    }
+
+    .label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--tx2);
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .select-wrapper {
+      position: relative;
+    }
+
+    .select-wrapper::after {
+      content: '▾';
+      position: absolute;
+      right: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--tx2);
+      pointer-events: none;
+      font-size: 14px;
+    }
+
+    .select-wrapper select {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-in);
+      border-radius: var(--r-md);
+      padding: 13px 40px 13px 16px;
+      color: var(--tx1);
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+      cursor: pointer;
+      transition: border-color .3s ease;
+    }
+
+    .select-wrapper select:focus {
+      border-color: rgba(255, 59, 92, 0.45);
+    }
+
+    .select-wrapper select option {
+      background: #16161e;
+    }
+
+    /* ── Progress ───────────────────────────────────────────── */
+    .progress-container {
+      margin-top: 18px;
+    }
+
+    .progress-info {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .status-text {
+      font-size: 12px;
+      color: var(--tx2);
+    }
+
+    .status-text.success {
+      color: var(--success);
+    }
+
+    .status-text.error {
+      color: var(--error);
+    }
+
+    .progress-pct {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--tx1);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #ff3b5c, #ff6b81, #ff3b5c);
+      background-size: 200% 100%;
+      animation: shimmer 2s linear infinite;
+      transition: width .35s ease;
+      box-shadow: 0 0 12px var(--glow);
+    }
+
+    @keyframes shimmer {
+      0% {
+        background-position: -200% 0;
+      }
+
+      100% {
+        background-position: 200% 0;
+      }
+    }
+
+    /* ── Footer ────────────────────────────────────────────── */
+    .footer {
+      text-align: center;
+      color: var(--tx3);
+      font-size: 11px;
+      margin-top: 24px;
+    }
+
+    /* ── Utilities ──────────────────────────────────────────── */
+    .hidden {
+      display: none !important;
+    }
+
+    @keyframes slideDown {
+      from {
+        opacity: 0;
+        transform: translateY(-12px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Spinner inside button */
+    .btn-spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .6s linear infinite;
+      display: inline-block;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <!-- Header -->
+    <div class="header">
+      <div class="logo">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="white">
+          <path d="M8 5v14l11-7z" />
+        </svg>
+      </div>
+      <h1>YT Downloader</h1>
+      <p>Download YouTube videos in the best quality</p>
+    </div>
+
+    <!-- Main Card -->
+    <div class="card">
+      <!-- Save Path -->
+      <div class="path-group">
+        <label class="label">Save to</label>
+        <div class="path-row">
+          <input type="text" id="save-path" readonly spellcheck="false">
+          <button id="browse-btn" class="btn-browse">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z" />
+            </svg>
+            Browse
+          </button>
+        </div>
+      </div>
+
+      <!-- URL Input -->
+      <div class="input-section">
+        <div class="input-group">
+          <input type="text" id="url-input" placeholder="Paste YouTube URL here…" spellcheck="false" autocomplete="off">
+          <button id="fetch-btn" class="btn btn-primary">Fetch</button>
+        </div>
+        <div id="error-msg" class="error-msg"></div>
+      </div>
+
+      <!-- Loader -->
+      <div id="loader" class="loader hidden">
+        <div class="dot-pulse"><span></span><span></span><span></span></div>
+        <p>Fetching video info…</p>
+      </div>
+
+      <!-- Video Info (revealed after fetch) -->
+      <div id="video-info" class="video-info hidden">
+        <div class="divider"></div>
+
+        <div class="video-preview">
+          <div class="thumb-wrapper">
+            <img id="thumbnail" alt="Thumbnail">
+            <span id="duration-badge" class="duration-badge"></span>
+          </div>
+          <div class="video-meta">
+            <h2 id="video-title" class="video-title"></h2>
+            <p id="channel-name" class="channel-name"></p>
+          </div>
+        </div>
+
+        <div class="format-group">
+          <label class="label">Quality</label>
+          <div class="select-wrapper">
+            <select id="format-select"></select>
+          </div>
+        </div>
+
+        <button id="download-btn" class="btn btn-download">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          Download
+        </button>
+
+        <div id="progress-container" class="progress-container hidden">
+          <div class="progress-info">
+            <span id="status-text" class="status-text"></span>
+            <span id="progress-text" class="progress-pct">0%</span>
+          </div>
+          <div class="progress-track">
+            <div id="progress-fill" class="progress-fill"></div>
+          </div>
+        </div>
+
+        <button id="open-folder-btn" class="btn btn-secondary hidden" onclick="eel.open_download_folder()()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z" />
+          </svg>
+          Open Downloads Folder
+        </button>
+      </div>
+    </div>
+
+    <div class="footer">
+      Powered by &nbsp; <a href="https://github.com/senpai_ksa22/" target="_blank" class="github-link">senpai_ksa22</a>
+    </div>
+
+    <script>
+      // ── DOM References ──────────────────────────────────────
+      const urlInput = document.getElementById('url-input');
+      const fetchBtn = document.getElementById('fetch-btn');
+      const loader = document.getElementById('loader');
+      const errorMsg = document.getElementById('error-msg');
+      const videoInfo = document.getElementById('video-info');
+      const thumbnail = document.getElementById('thumbnail');
+      const videoTitle = document.getElementById('video-title');
+      const channelName = document.getElementById('channel-name');
+      const durationBadge = document.getElementById('duration-badge');
+      const formatSelect = document.getElementById('format-select');
+      const downloadBtn = document.getElementById('download-btn');
+      const progressContainer = document.getElementById('progress-container');
+      const progressFill = document.getElementById('progress-fill');
+      const progressText = document.getElementById('progress-text');
+      const statusText = document.getElementById('status-text');
+      const openFolderBtn = document.getElementById('open-folder-btn');
+      const savePathInput = document.getElementById('save-path');
+      const browseBtn = document.getElementById('browse-btn');
+
+      let currentUrl = '';
+
+      // ── Load saved path on startup ─────────────────────────────
+      (async () => {
+        const saved = await eel.get_save_path()();
+        savePathInput.value = saved;
+      })();
+
+      // ── Browse Folder ──────────────────────────────────────────
+      browseBtn.addEventListener('click', async () => {
+        browseBtn.disabled = true;
+        const folder = await eel.browse_folder()();
+        savePathInput.value = folder;
+        browseBtn.disabled = false;
+      });
+      // ── Fetch Formats ───────────────────────────────────────
+      fetchBtn.addEventListener('click', handleFetch);
+      urlInput.addEventListener('keydown', e => { if (e.key === 'Enter') handleFetch(); });
+
+      async function handleFetch() {
+        const url = urlInput.value.trim();
+        if (!url) { showError('Please paste a YouTube URL.'); return; }
+
+        currentUrl = url;
+        resetUI();
+        loader.classList.remove('hidden');
+        fetchBtn.disabled = true;
+        fetchBtn.textContent = 'Fetching…';
+
+        const result = await eel.fetch_formats(url)();
+
+        loader.classList.add('hidden');
+        fetchBtn.disabled = false;
+        fetchBtn.textContent = 'Fetch';
+
+        if (result.error) { showError(result.error); return; }
+
+        thumbnail.src = result.thumbnail;
+        videoTitle.textContent = result.title;
+        channelName.textContent = result.channel;
+        durationBadge.textContent = result.duration;
+
+        formatSelect.innerHTML = '';
+        result.formats.forEach(f => {
+          const opt = document.createElement('option');
+          opt.value = f.format_id;
+          opt.textContent = f.label;
+          formatSelect.appendChild(opt);
+        });
+
+        videoInfo.classList.remove('hidden');
+        videoInfo.classList.add('visible');
+      }
+
+      // ── Download ────────────────────────────────────────────
+      downloadBtn.addEventListener('click', () => {
+        const fid = formatSelect.value;
+        if (!fid) return;
+
+        downloadBtn.disabled = true;
+        downloadBtn.innerHTML = '<span class="btn-spinner"></span> Downloading…';
+        progressContainer.classList.remove('hidden');
+        openFolderBtn.classList.add('hidden');
+        progressFill.style.width = '0%';
+        progressText.textContent = '0%';
+        statusText.textContent = '';
+        statusText.className = 'status-text';
+
+        eel.download_video(currentUrl, fid)();
+      });
+
+      // ── Eel Callbacks (called from Python) ──────────────────
+      eel.expose(update_progress);
+      function update_progress(pct) {
+        progressFill.style.width = pct + '%';
+        progressText.textContent = Math.round(pct) + '%';
+      }
+
+      eel.expose(update_status);
+      function update_status(msg) {
+        statusText.textContent = msg;
+        statusText.className = 'status-text';
+      }
+
+      eel.expose(download_complete);
+      function download_complete(msg) {
+        downloadBtn.disabled = false;
+        downloadBtn.innerHTML = `
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg> Download`;
+
+        statusText.textContent = msg;
+
+        if (msg.includes('complete') || msg.includes('exists')) {
+          statusText.className = 'status-text success';
+          progressFill.style.width = '100%';
+          progressText.textContent = '100%';
+          openFolderBtn.classList.remove('hidden');
+        } else {
+          statusText.className = 'status-text error';
+        }
+      }
+
+      // ── Helpers ──────────────────────────────────────────────
+      function showError(msg) {
+        errorMsg.textContent = msg;
+        errorMsg.classList.add('visible');
+        setTimeout(() => errorMsg.classList.remove('visible'), 5000);
+      }
+
+      function resetUI() {
+        videoInfo.classList.add('hidden');
+        videoInfo.classList.remove('visible');
+        progressContainer.classList.add('hidden');
+        openFolderBtn.classList.add('hidden');
+        errorMsg.classList.remove('visible');
+        statusText.textContent = '';
+        statusText.className = 'status-text';
+      }
+    </script>
+    <script>
+      // منع التحديث ومنع أدوات المطورين
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'F5' || (e.ctrlKey && e.key === 'r') || e.key === 'F12') {
+          e.preventDefault(); // يوقف مفعول الزر
+        }
+      });
+
+      // منع زر الفأرة الأيمن عشان ما تطلع قائمة "Inspect"
+      document.addEventListener('contextmenu', function (e) {
+        e.preventDefault();
+      });
+    </script>
+</body>
+
+</html>
