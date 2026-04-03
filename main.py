@@ -340,12 +340,16 @@ if __name__ == "__main__":
         try:
             if path:
                 eel.browsers.set_path(mode, path)
-            eel.start("index.html", size=(520, 760), port=8686, mode=mode)
+            # port=0 forcefully picks an empty, available port, eliminating 'Address already in use' errors
+            eel.start("index.html", size=(520, 760), port=0, mode=mode)
             launched = True
             break
         except (EnvironmentError, OSError):
             continue
     if not launched:
         # Ultimate fallback: open in whatever the system default browser is
-        eel.start("index.html", size=(520, 760), port=8686, mode="default")
+        try:
+            eel.start("index.html", size=(520, 760), port=0, mode="default")
+        except Exception:
+            pass
 

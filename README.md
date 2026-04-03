@@ -19,16 +19,28 @@ A sleek desktop application for downloading YouTube videos in the best available
 
 ---
 
-## 📦 Requirements
+## 🚀 Quick Download & Install (For Users)
 
-- **Python 3.8+**
-- **Microsoft Edge** or **Google Chrome**
-- [**yt-dlp.exe**](https://github.com/yt-dlp/yt-dlp/releases) — Place it beside `main.py` (or the EXE)
-- [**FFmpeg**](https://ffmpeg.org/download.html) — Required for merging audio + video (place beside yt-dlp or add to PATH)
+1. Go to the [Releases](../../releases) tab on GitHub.
+2. Download the latest `YT-Downloader-Setup-vX.X.X.exe`.
+3. Double-click the file to install the app.
+4. Launch "YT Downloader" from your desktop, paste a YouTube link, and click Fetch!
+
+*(No coding knowledge, Python, or external tools required! Everything is included.)*
 
 ---
 
-## 🚀 Quick Start (from source)
+## 💻 Instructions for Developers
+
+### Requirements (If building from source)
+- **Python 3.8+**
+- **Chromium Browser** (Edge, Chrome, Brave, etc.)
+- [**yt-dlp.exe**](https://github.com/yt-dlp/yt-dlp/releases) — Place it beside `main.py`
+- [**FFmpeg**](https://ffmpeg.org/download.html) — Place beside `main.py`
+
+---
+
+## 🚀 Run From Source
 
 ```bash
 git clone https://github.com/senpaiksa22/YT-Downloader.git
