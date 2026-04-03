@@ -7,6 +7,7 @@ import os
 import threading
 import tkinter as tk
 from tkinter import filedialog
+import platform
 
 # ─── Configuration ────────────────────────────────────────────────
 if getattr(sys, 'frozen', False):
@@ -17,7 +18,11 @@ else:
     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 # Paths relative to app location
-YT_DLP_PATH = os.path.join(BASE_DIR, "yt-dlp.exe")
+if platform.system() == "Windows":
+    YT_DLP_PATH = os.path.join(BASE_DIR, "yt-dlp.exe")
+else:
+    YT_DLP_PATH = "yt-dlp" # On Linux/Mac, use system PATH
+
 # Default download folder in current user's Videos
 DEFAULT_DIR = os.path.join(os.path.expanduser("~"), "Videos", "YT-Downloader")
 CONFIG_FILE = os.path.join(BASE_DIR, "config.json")
