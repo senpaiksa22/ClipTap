@@ -307,11 +307,45 @@ def open_download_folder():
 
 
 # ─── Launch ───────────────────────────────────────────────────────
+def _get_browser_mode_and_path():
+    """Try common Chromium browsers in priority order and return (mode, path)."""
+    # By using "chrome", we force the browser to run in App mode (--app=) instead of a standard tab
+    browsers = [
+        ("chrome", [            # Brave
+            os.path.expandvars(r"%LOCALAPPDATA%\BraveSoftware\Brave-Browser\Application\brave.exe"),
+            os.path.expandvars(r"%PROGRAMFILES%\BraveSoftware\Brave-Browser\Application\brave.exe"),
+        ]),
+        ("chrome", None),       # Google Chrome
+        ("edge", None),         # Microsoft Edge
+        ("chrome", [            # Opera / Opera GX
+            os.path.expandvars(r"%LOCALAPPDATA%\Programs\Opera\launcher.exe"),
+            os.path.expandvars(r"%LOCALAPPDATA%\Programs\Opera GX\launcher.exe"),
+        ]),
+        ("chrome", [            # Vivaldi
+            os.path.expandvars(r"%LOCALAPPDATA%\Vivaldi\Application\vivaldi.exe"),
+        ]),
+    ]
+    for mode, paths in browsers:
+        if paths is None:
+            yield mode, None
+        else:
+            for p in paths:
+                if os.path.isfile(p):
+                    yield mode, p
+
+
 if __name__ == "__main__":
-    try:
-        eel.start("index.html", size=(520, 760), port=8686, mode="edge")
-    except EnvironmentError:
+    launched = False
+    for mode, path in _get_browser_mode_and_path():
         try:
-            eel.start("index.html", size=(520, 760), port=8686, mode="chrome")
-        except EnvironmentError:
-            eel.start("index.html", size=(520, 760), port=8686, mode="default")
+            if path:
+                eel.browsers.set_path(mode, path)
+            eel.start("index.html", size=(520, 760), port=8686, mode=mode)
+            launched = True
+            break
+        except (EnvironmentError, OSError):
+            continue
+    if not launched:
+        # Ultimate fallback: open in whatever the system default browser is
+        eel.start("index.html", size=(520, 760), port=8686, mode="default")
+
