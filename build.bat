@@ -1,7 +1,7 @@
 @echo off
-title YT-Downloader Build Script
+title ClipTap Build Script
 echo ========================================
-echo    YT-Downloader - Build Script
+echo    ClipTap - Build Script
 echo ========================================
 echo.
 
@@ -40,7 +40,7 @@ echo.
 
 :: Step 4: Copy external binaries to dist folder
 echo [4/4] Copying external files to dist...
-set DIST=dist\YT-Downloader
+set DIST=dist\ClipTap
 
 :: Copy yt-dlp.exe if it exists in project root
 if exist "yt-dlp.exe" (
@@ -69,7 +69,7 @@ if exist "logo80.ico" (
 echo.
 echo ========================================
 echo    BUILD SUCCESSFUL!
-echo    Output: %DIST%\YT-Downloader.exe
+echo    Output: %DIST%\ClipTap.exe
 echo ========================================
 echo.
 echo You can now run the installer script

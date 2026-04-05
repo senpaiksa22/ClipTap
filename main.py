@@ -7,25 +7,21 @@ import os
 import threading
 import tkinter as tk
 from tkinter import filedialog
-import platform
 
 # ─── Configuration ────────────────────────────────────────────────
 if getattr(sys, 'frozen', False):
-    # Running as compiled EXE
+    # إذا كان البرنامج شغال كـ EXE
     BASE_DIR = os.path.dirname(sys.executable)
 else:
-    # Running as Python script
+    # إذا كان شغال كـ Python script
     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-# Paths relative to app location
-if platform.system() == "Windows":
-    YT_DLP_PATH = os.path.join(BASE_DIR, "yt-dlp.exe")
-else:
-    YT_DLP_PATH = "yt-dlp" # On Linux/Mac, use system PATH
-
-# Default download folder in current user's Videos
-DEFAULT_DIR = os.path.join(os.path.expanduser("~"), "Videos", "YT-Downloader")
+# الآن نجعل المسارات تعتمد على موقع البرنامج
+YT_DLP_PATH = os.path.join(BASE_DIR, "yt-dlp.exe")
+# مجلد التحميل الافتراضي في "فيديو" المستخدم الحالي مهما كان اسمه
+DEFAULT_DIR = os.path.join(os.path.expanduser("~"), "Videos", "ClipTap")
 CONFIG_FILE = os.path.join(BASE_DIR, "config.json")
+
 
 
 def _load_config() -> dict:
@@ -312,49 +308,11 @@ def open_download_folder():
 
 
 # ─── Launch ───────────────────────────────────────────────────────
-def _get_browser_mode_and_path():
-    """Try common Chromium browsers in priority order and return (mode, path)."""
-    # By using "chrome", we force the browser to run in App mode (--app=) instead of a standard tab
-    browsers = [
-        ("chrome", [            # Brave
-            os.path.expandvars(r"%LOCALAPPDATA%\BraveSoftware\Brave-Browser\Application\brave.exe"),
-            os.path.expandvars(r"%PROGRAMFILES%\BraveSoftware\Brave-Browser\Application\brave.exe"),
-        ]),
-        ("chrome", None),       # Google Chrome
-        ("edge", None),         # Microsoft Edge
-        ("chrome", [            # Opera / Opera GX
-            os.path.expandvars(r"%LOCALAPPDATA%\Programs\Opera\launcher.exe"),
-            os.path.expandvars(r"%LOCALAPPDATA%\Programs\Opera GX\launcher.exe"),
-        ]),
-        ("chrome", [            # Vivaldi
-            os.path.expandvars(r"%LOCALAPPDATA%\Vivaldi\Application\vivaldi.exe"),
-        ]),
-    ]
-    for mode, paths in browsers:
-        if paths is None:
-            yield mode, None
-        else:
-            for p in paths:
-                if os.path.isfile(p):
-                    yield mode, p
-
-
 if __name__ == "__main__":
-    launched = False
-    for mode, path in _get_browser_mode_and_path():
+    try:
+        eel.start("index.html", size=(520, 760), port=8686, mode="edge")
+    except EnvironmentError:
         try:
-            if path:
-                eel.browsers.set_path(mode, path)
-            # port=0 forcefully picks an empty, available port, eliminating 'Address already in use' errors
-            eel.start("index.html", size=(520, 760), port=0, mode=mode)
-            launched = True
-            break
-        except (EnvironmentError, OSError):
-            continue
-    if not launched:
-        # Ultimate fallback: open in whatever the system default browser is
-        try:
-            eel.start("index.html", size=(520, 760), port=0, mode="default")
-        except Exception:
-            pass
-
+            eel.start("index.html", size=(520, 760), port=8686, mode="chrome")
+        except EnvironmentError:
+            eel.start("index.html", size=(520, 760), port=8686, mode="default")

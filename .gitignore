@@ -24,6 +24,10 @@ ffprobe.exe
 # Old source folder
 YT-Downloader-Source/
 
+# Design and test files
+TEST*.png
+extracted*.svg
+
 # IDE
 .vscode/
 .idea/

@@ -1,4 +1,4 @@
-# 🎬 YT Downloader
+# 🎬 ClipTap
 
 A sleek desktop application for downloading YouTube videos in the best available quality, built with Python and Eel.
 
@@ -22,9 +22,9 @@ A sleek desktop application for downloading YouTube videos in the best available
 ## 🚀 Quick Download & Install (For Users)
 
 1. Go to the [Releases](../../releases) tab on GitHub.
-2. Download the latest `YT-Downloader-Setup-vX.X.X.exe`.
+2. Download the latest `ClipTap-Setup-vX.X.X.exe`.
 3. Double-click the file to install the app.
-4. Launch "YT Downloader" from your desktop, paste a YouTube link, and click Fetch!
+4. Launch "ClipTap" from your desktop, paste a YouTube link, and click Fetch!
 
 *(No coding knowledge, Python, or external tools required! Everything is included.)*
 
@@ -43,7 +43,7 @@ A sleek desktop application for downloading YouTube videos in the best available
 ## 🚀 Run From Source
 
 ```bash
-git clone https://github.com/senpaiksa22/YT-Downloader.git
+git clone https://github.com/senpaiksa22/ClipTap.git
 cd yt-downloader
 pip install eel
 python main.py
@@ -60,7 +60,7 @@ pip install pyinstaller
 build.bat
 ```
 
-This creates `dist/YT-Downloader/` with everything needed to run the app.
+This creates `dist/ClipTap/` with everything needed to run the app.
 
 ---
 
@@ -83,11 +83,11 @@ The installer creates:
 ## 🗂️ Project Structure
 
 ```
-yt-downloader/
+cliptap/
 ├── main.py              # Python backend (Eel + yt-dlp)
 ├── web/
 │   └── index.html       # Frontend UI
-├── YT-Downloader.spec   # PyInstaller build config
+├── YT-Downloader.spec   # PyInstaller build config (can be renamed to ClipTap.spec)
 ├── build.bat            # One-click build script
 ├── installer.iss        # Inno Setup installer script
 ├── logo80.ico           # App icon

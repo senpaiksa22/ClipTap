@@ -3,11 +3,11 @@
 ;  Creates a professional Setup.exe with install wizard
 ; ──────────────────────────────────────────────────────────
 
-#define MyAppName "YT-Downloader"
+#define MyAppName "ClipTap"
 #define MyAppVersion "1.0.0"
 #define MyAppPublisher "senpai_ksa22"
 #define MyAppURL "https://github.com/senpai_ksa22/yt-downloader"
-#define MyAppExeName "YT-Downloader.exe"
+#define MyAppExeName "ClipTap.exe"
 #define MyAppIcon "logo80.ico"
 
 [Setup]
@@ -23,7 +23,7 @@ DefaultGroupName={#MyAppName}
 AllowNoIcons=yes
 ; Output installer location and name
 OutputDir=installer_output
-OutputBaseFilename=YT-Downloader-Setup-v{#MyAppVersion}
+OutputBaseFilename=ClipTap-Setup-v{#MyAppVersion}
 ; App icon
 SetupIconFile={#MyAppIcon}
 UninstallDisplayIcon={app}\{#MyAppIcon}
@@ -45,7 +45,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 ; Main application files from PyInstaller dist
-Source: "dist\YT-Downloader\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "dist\ClipTap\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; Icon
 Source: "logo80.ico"; DestDir: "{app}"; Flags: ignoreversion
 
