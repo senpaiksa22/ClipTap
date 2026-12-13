@@ -28,14 +28,28 @@ A sleek, native Windows desktop media & clip downloader supporting **1,000+ plat
 
 ---
 
-## 🚀 Quick Download & Install (For Users)
+## 🚀 Quick Download & Install (Windows, macOS & Linux)
 
-1. Go to the [Releases](../../releases) page on GitHub.
-2. Download **`ClipTap-Setup-v2.0.0.exe`**.
-3. Run the installer — installs cleanly to `%LOCALAPPDATA%\ClipTap` **without requiring administrator (UAC) privileges**.
-4. Launch **ClipTap** from your Desktop or Start Menu, paste any media link, and click **Fetch**!
+Download the build matching your operating system from the **[Latest Release](../../releases/latest)**:
 
-*(No Python, FFmpeg, or command-line setup required — everything is bundled. User settings, history, and optional cookies are stored privately in `~/.cliptap`.)*
+| Platform | Architecture | Format | File |
+| :--- | :---: | :--- | :--- |
+| **🪟 Windows 10 / 11** | `x64` (64-bit) | **Installer** *(Dark Mode · 11 Languages · Zero UAC)* | `ClipTap-v2.0.0-Windows-x64-Setup.exe` |
+| **🪟 Windows 10 / 11** | `x64` (64-bit) | **Portable** *(No install · Extract & Run)* | `ClipTap-v2.0.0-Windows-x64-Portable.zip` |
+| **🪟 Windows 10 / 11** | `x86` (32-bit) | **Portable** *(32-bit Windows)* | `ClipTap-v2.0.0-Windows-x86-Portable.zip` |
+| **🍎 macOS** | `arm64` *(Apple Silicon M1–M4)* | **Disk Image (`.dmg`)** | `ClipTap-v2.0.0-macOS-arm64.dmg` |
+| **🍎 macOS** | `x64` *(Intel Mac)* | **Disk Image (`.dmg`)** | `ClipTap-v2.0.0-macOS-x64.dmg` |
+| **🐧 Linux** | `x64` (64-bit) | **Tarball (`.tar.gz`)** *(includes `install-desktop.sh`)* | `ClipTap-v2.0.0-Linux-x64.tar.gz` |
+| **🔐 Checksums** | All | **SHA-256 Verification** | `SHA256SUMS.txt` |
+
+*(No Python, FFmpeg, or command-line setup required — `yt-dlp` and `FFmpeg` are bundled inside every package! User settings, history, and optional cookies are stored privately in `~/.cliptap`.)*
+
+> **🍎 macOS First-Launch Note:** Because this open-source app is unsigned, macOS Gatekeeper may show a warning on first open. Drag `ClipTap.app` into `Applications` and run once:
+> ```bash
+> xattr -cr /Applications/ClipTap.app
+> ```
+>
+> **🐧 Linux Note:** Extract the `.tar.gz` and run `./install-desktop.sh` to add ClipTap to your app menu, or launch `./ClipTap` directly.
 
 ---
 
