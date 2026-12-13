@@ -14,6 +14,7 @@ import ctypes
 import json
 import os
 import subprocess
+import sys
 import threading
 import uuid
 import webbrowser
@@ -26,6 +27,98 @@ import engine
 APP_TITLE = "ClipTap"
 APP_VERSION = "2.0.0"
 APP_USER_MODEL_ID = "senpaiksa22.ClipTap.Desktop.2"
+SINGLE_INSTANCE_MUTEX = "Local\\ClipTap_SingleInstance_Mutex_v2"
+INSTANCE_HWND_FILE = os.path.join(engine.DATA_DIR, "instance.hwnd")
+_INSTANCE_MUTEX_HANDLE = None
+
+
+# ─── منع تكرار النوافذ (Single-Instance + إظهار النافذة المفتوحة) ────────────
+def _focus_existing_window() -> bool:
+    """يرفع النافذة المفتوحة مسبقاً إلى المقدمة (ويستعيدها إذا كانت مصغّرة)."""
+    if os.name != "nt":
+        return False
+    try:
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        hwnd = 0
+        if os.path.isfile(INSTANCE_HWND_FILE):
+            try:
+                raw = open(INSTANCE_HWND_FILE, "r", encoding="utf-8").read().strip()
+                cand = int(raw)
+                if cand and user32.IsWindow(cand):
+                    hwnd = cand
+            except Exception:
+                hwnd = 0
+        if not hwnd:
+            hwnd = user32.FindWindowW(None, APP_TITLE)
+        if not hwnd or not user32.IsWindow(hwnd):
+            return False
+
+        SW_SHOW = 5
+        SW_RESTORE = 9
+        if user32.IsIconic(hwnd):
+            user32.ShowWindow(hwnd, SW_RESTORE)
+        else:
+            user32.ShowWindow(hwnd, SW_SHOW)
+
+        fg_hwnd = user32.GetForegroundWindow()
+        fg_tid = user32.GetWindowThreadProcessId(fg_hwnd, None) if fg_hwnd else 0
+        cur_tid = ctypes.windll.kernel32.GetCurrentThreadId()
+        attached = False
+        if fg_tid and fg_tid != cur_tid:
+            attached = bool(user32.AttachThreadInput(cur_tid, fg_tid, True))
+        try:
+            user32.BringWindowToTop(hwnd)
+            user32.SetForegroundWindow(hwnd)
+        finally:
+            if attached:
+                user32.AttachThreadInput(cur_tid, fg_tid, False)
+        return True
+    except Exception:
+        return False
+
+
+def _acquire_single_instance() -> bool:
+    """يضمن فتح نسخة واحدة فقط من التطبيق على ويندوز؛ وإن كانت مفتوحة يُظهرها فوراً."""
+    global _INSTANCE_MUTEX_HANDLE
+    if os.name != "nt":
+        return True
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.CreateMutexW.argtypes = [ctypes.c_void_p, ctypes.c_bool, ctypes.c_wchar_p]
+    kernel32.CreateMutexW.restype = ctypes.c_void_p
+
+    handle = kernel32.CreateMutexW(None, False, SINGLE_INSTANCE_MUTEX)
+    last_err = ctypes.get_last_error()
+    ERROR_ALREADY_EXISTS = 183
+    if last_err == ERROR_ALREADY_EXISTS:
+        if handle:
+            kernel32.CloseHandle(handle)
+        _focus_existing_window()
+        return False
+
+    _INSTANCE_MUTEX_HANDLE = handle
+    try:
+        # السماح للنسخة الثانية لاحقاً بتحويل التركيز إلى هذه النافذة مباشرة
+        ctypes.windll.user32.AllowSetForegroundWindow(-1)
+    except Exception:
+        pass
+    return True
+
+
+def _save_instance_hwnd(hwnd: int) -> None:
+    try:
+        os.makedirs(engine.DATA_DIR, exist_ok=True)
+        with open(INSTANCE_HWND_FILE, "w", encoding="utf-8") as f:
+            f.write(str(hwnd))
+    except OSError:
+        pass
+
+
+def _clear_instance_hwnd() -> None:
+    try:
+        if os.path.isfile(INSTANCE_HWND_FILE):
+            os.remove(INSTANCE_HWND_FILE)
+    except OSError:
+        pass
 
 
 # ─── أدوات ويندوز الأصلية (شريط العنوان الداكن + الحافظة + هوية شريط المهام) ──
@@ -45,6 +138,7 @@ def _apply_frameless_polish(window: webview.Window, start_maximized: bool = True
         native = getattr(window, "native", None)
         hwnd = int(native.Handle.ToInt64()) if (native is not None and hasattr(native, "Handle")) else 0
         if hwnd:
+            _save_instance_hwnd(hwnd)
             dwmapi = ctypes.windll.dwmapi
             # تفعيل الزوايا الدائرية الأصلية في Windows 11 (DWMWCP_ROUND = 2)
             corner_pref = ctypes.c_int(2)
@@ -491,6 +585,7 @@ class ClipTapApi:
         return {"ok": True}
 
     def _shutdown(self) -> None:
+        _clear_instance_hwnd()
         with self._lock:
             if self._active_cancel_event:
                 self._active_cancel_event.set()
@@ -500,6 +595,9 @@ class ClipTapApi:
 
 
 def main() -> None:
+    if not _acquire_single_instance():
+        sys.exit(0)
+
     _set_app_user_model_id()
 
     api = ClipTapApi()
