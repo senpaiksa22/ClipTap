@@ -5,9 +5,11 @@
 ; ──────────────────────────────────────────────────────────
 
 #define MyAppName "ClipTap"
-#define MyAppVersion "2.0.0"
+#ifndef MyAppVersion
+  #define MyAppVersion "2.0.0"
+#endif
 #define MyAppPublisher "senpaiksa22"
-#define MyAppURL "https://github.com/senpaiksa22/yt-downloader"
+#define MyAppURL "https://github.com/senpaiksa22/ClipTap"
 #define MyAppExeName "ClipTap.exe"
 #define MyAppIcon "logo80.ico"
 

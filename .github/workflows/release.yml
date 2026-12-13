@@ -1,0 +1,250 @@
+name: Build & Publish Multi-Platform Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Existing or new GitHub Release tag (e.g. v2.0.0)'
+        required: true
+        default: 'v2.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  resolve-version:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - name: Resolve tag and semver
+        id: meta
+        run: |
+          TAG="${{ github.event.inputs.release_tag || github.ref_name }}"
+          VER="${TAG#v}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+
+  build-windows:
+    needs: resolve-version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            py_arch: x64
+            ytdlp_asset: yt-dlp.exe
+            build_installer: true
+          - arch: x86
+            py_arch: x86
+            ytdlp_asset: yt-dlp_x86.exe
+            build_installer: false
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: ${{ matrix.py_arch }}
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt imageio-ffmpeg
+
+      - name: Fetch yt-dlp and static ffmpeg (${{ matrix.arch }})
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://github.com/yt-dlp/yt-dlp/releases/latest/download/${{ matrix.ytdlp_asset }}" -OutFile "yt-dlp.exe"
+          python -c "import shutil, imageio_ffmpeg; shutil.copy2(imageio_ffmpeg.get_ffmpeg_exe(), 'ffmpeg.exe')"
+          Get-Item yt-dlp.exe, ffmpeg.exe | Select-Object Name, Length
+
+      - name: Build ClipTap with PyInstaller
+        run: python -m PyInstaller --clean --noconfirm YT-Downloader.spec
+
+      - name: Bundle yt-dlp & ffmpeg and create Portable ZIP
+        shell: pwsh
+        run: |
+          Copy-Item yt-dlp.exe, ffmpeg.exe -Destination "dist\ClipTap\" -Force
+          New-Item -ItemType Directory -Force -Path "release-assets" | Out-Null
+          $tag = "${{ needs.resolve-version.outputs.tag }}"
+          Compress-Archive -Path "dist\ClipTap\*" -DestinationPath "release-assets\ClipTap-$tag-Windows-${{ matrix.arch }}-Portable.zip" -Force
+
+      - name: Compile Inno Setup 6.6+ Dark Mode 11-Language Installer
+        if: ${{ matrix.build_installer }}
+        shell: pwsh
+        run: |
+          choco upgrade innosetup -y --no-progress
+          $iscc = @(
+            "C:\Program Files (x86)\Inno Setup 6\ISCC.exe",
+            "C:\Program Files\Inno Setup 6\ISCC.exe",
+            "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
+          ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) { throw "ISCC.exe not found" }
+          $ver = "${{ needs.resolve-version.outputs.version }}"
+          $tag = "${{ needs.resolve-version.outputs.tag }}"
+          & $iscc "/DMyAppVersion=$ver" installer.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $built = Get-ChildItem "installer_output\ClipTap-Setup-*.exe" | Select-Object -First 1
+          Copy-Item $built.FullName "release-assets\ClipTap-$tag-Windows-x64-Setup.exe" -Force
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cliptap-windows-${{ matrix.arch }}
+          path: release-assets/*
+
+  build-macos:
+    needs: resolve-version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-latest
+            arch: arm64
+            optional: false
+          - runner: macos-15-intel
+            arch: x64
+            optional: true
+    runs-on: ${{ matrix.runner }}
+    continue-on-error: ${{ matrix.optional }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Python dependencies
+        run: |
+          python3 -m pip install --upgrade pip
+          pip install -r requirements.txt imageio-ffmpeg pillow
+
+      - name: Generate macOS ICNS icon from logo80.ico
+        run: |
+          python3 - <<'PY'
+          import os, subprocess
+          from PIL import Image
+          im = Image.open("logo80.ico").convert("RGBA")
+          os.makedirs("logo.iconset", exist_ok=True)
+          for sz in (16, 32, 64, 128, 256, 512):
+              im.resize((sz, sz), Image.Resampling.LANCZOS).save(f"logo.iconset/icon_{sz}x{sz}.png")
+              im.resize((sz*2, sz*2), Image.Resampling.LANCZOS).save(f"logo.iconset/icon_{sz}x{sz}@2x.png")
+          subprocess.run(["iconutil", "-c", "icns", "logo.iconset", "-o", "logo.icns"], check=True)
+          PY
+
+      - name: Build ClipTap.app with PyInstaller
+        run: python3 -m PyInstaller --clean --noconfirm YT-Downloader.spec
+
+      - name: Bundle yt-dlp & static ffmpeg inside ClipTap.app and create DMG
+        run: |
+          RES_DIR="dist/ClipTap.app/Contents/MacOS"
+          curl -fSL "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_macos" -o "$RES_DIR/yt-dlp"
+          chmod +x "$RES_DIR/yt-dlp"
+          python3 -c "import shutil, imageio_ffmpeg; shutil.copy2(imageio_ffmpeg.get_ffmpeg_exe(), '$RES_DIR/ffmpeg')"
+          chmod +x "$RES_DIR/ffmpeg"
+
+          mkdir -p dmg_stage release-assets
+          cp -R dist/ClipTap.app dmg_stage/
+          ln -s /Applications dmg_stage/Applications
+          TAG="${{ needs.resolve-version.outputs.tag }}"
+          hdiutil create -volname "ClipTap $TAG" -srcfolder dmg_stage -ov -format UDZO \
+            "release-assets/ClipTap-${TAG}-macOS-${{ matrix.arch }}.dmg"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cliptap-macos-${{ matrix.arch }}
+          path: release-assets/*
+
+  build-linux:
+    needs: resolve-version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install GTK / WebKit2GTK system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libgtk-3-dev libwebkit2gtk-4.1-dev libgirepository1.0-dev \
+            libcairo2-dev pkg-config gir1.2-webkit2-4.1 python3-gi
+
+      - name: Install Python dependencies
+        run: |
+          python3 -m pip install --upgrade pip
+          pip install -r requirements.txt imageio-ffmpeg PyGObject
+
+      - name: Build ClipTap Linux bundle
+        run: |
+          python3 -m PyInstaller --clean --noconfirm YT-Downloader.spec
+          curl -fSL "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux" -o "dist/ClipTap/yt-dlp"
+          chmod +x "dist/ClipTap/yt-dlp"
+          python3 -c "import shutil, imageio_ffmpeg; shutil.copy2(imageio_ffmpeg.get_ffmpeg_exe(), 'dist/ClipTap/ffmpeg')"
+          chmod +x "dist/ClipTap/ffmpeg"
+
+          cat <<'SH' > dist/ClipTap/install-desktop.sh
+          #!/usr/bin/env bash
+          set -e
+          DIR="$(cd "$(dirname "$0")" && pwd)"
+          mkdir -p "$HOME/.local/share/applications"
+          cat <<EOF > "$HOME/.local/share/applications/cliptap.desktop"
+          [Desktop Entry]
+          Name=ClipTap
+          Comment=Universal Media & Clip Downloader (1,000+ platforms)
+          Exec="$DIR/ClipTap"
+          Terminal=false
+          Type=Application
+          Categories=AudioVideo;Network;
+          EOF
+          chmod +x "$HOME/.local/share/applications/cliptap.desktop"
+          echo "ClipTap desktop entry installed!"
+          SH
+          chmod +x dist/ClipTap/install-desktop.sh
+
+          mkdir -p release-assets
+          TAG="${{ needs.resolve-version.outputs.tag }}"
+          tar -czf "release-assets/ClipTap-${TAG}-Linux-x64.tar.gz" -C dist ClipTap
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cliptap-linux-x64
+          path: release-assets/*
+
+  publish-release:
+    needs: [resolve-version, build-windows, build-macos, build-linux]
+    if: always() && needs.build-windows.result == 'success' && needs.build-macos.result == 'success' && needs.build-linux.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: all-assets
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt
+        working-directory: all-assets
+        run: |
+          sha256sum ClipTap-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Upload multi-platform assets to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.resolve-version.outputs.tag }}
+        run: |
+          if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "$TAG" all-assets/* --repo "${{ github.repository }}" --clobber
+          else
+            gh release create "$TAG" all-assets/* \
+              --repo "${{ github.repository }}" \
+              --title "ClipTap $TAG — Multi-Platform Release" \
+              --generate-notes \
+              --latest
+          fi

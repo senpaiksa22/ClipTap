@@ -29,7 +29,9 @@ APP_VERSION = "2.0.0"
 APP_USER_MODEL_ID = "senpaiksa22.ClipTap.Desktop.2"
 SINGLE_INSTANCE_MUTEX = "Local\\ClipTap_SingleInstance_Mutex_v2"
 INSTANCE_HWND_FILE = os.path.join(engine.DATA_DIR, "instance.hwnd")
+INSTANCE_LOCK_FILE = os.path.join(engine.DATA_DIR, "cliptap.lock")
 _INSTANCE_MUTEX_HANDLE = None
+_POSIX_LOCK_FD = None
 
 
 # ─── منع تكرار النوافذ (Single-Instance + إظهار النافذة المفتوحة) ────────────
@@ -78,10 +80,23 @@ def _focus_existing_window() -> bool:
 
 
 def _acquire_single_instance() -> bool:
-    """يضمن فتح نسخة واحدة فقط من التطبيق على ويندوز؛ وإن كانت مفتوحة يُظهرها فوراً."""
-    global _INSTANCE_MUTEX_HANDLE
+    """يضمن فتح نسخة واحدة فقط من التطبيق (Win32 Mutex على ويندوز، fcntl lock على macOS/Linux)."""
+    global _INSTANCE_MUTEX_HANDLE, _POSIX_LOCK_FD
     if os.name != "nt":
-        return True
+        try:
+            import fcntl
+
+            os.makedirs(engine.DATA_DIR, exist_ok=True)
+            fd = open(INSTANCE_LOCK_FILE, "w", encoding="utf-8")
+            fcntl.flock(fd.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            fd.write(str(os.getpid()))
+            fd.flush()
+            _POSIX_LOCK_FD = fd
+            return True
+        except BlockingIOError:
+            return False
+        except Exception:
+            return True
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
     kernel32.CreateMutexW.argtypes = [ctypes.c_void_p, ctypes.c_bool, ctypes.c_wchar_p]
     kernel32.CreateMutexW.restype = ctypes.c_void_p
@@ -160,9 +175,21 @@ def _apply_frameless_polish(window: webview.Window, start_maximized: bool = True
         pass
 
 
-def _read_windows_clipboard() -> str:
-    """قراءة النص من حافظة ويندوز مباشرة عبر Win32 API بدون مكتبات خارجية."""
+def _read_clipboard() -> str:
+    """قراءة النص من الحافظة عبر الأنظمة (Win32 على ويندوز، pbpaste على ماك، wl-paste/xclip على لينكس)."""
     if os.name != "nt":
+        cmds = (
+            [["pbpaste"]]
+            if sys.platform == "darwin"
+            else [["wl-paste", "-n"], ["xclip", "-selection", "clipboard", "-o"], ["xsel", "--clipboard", "--output"]]
+        )
+        for cmd in cmds:
+            try:
+                res = subprocess.run(cmd, capture_output=True, text=True, timeout=2)
+                if res.returncode == 0 and res.stdout:
+                    return res.stdout
+            except Exception:
+                continue
         return ""
     CF_UNICODETEXT = 13
     user32 = ctypes.windll.user32
@@ -222,6 +249,7 @@ class ClipTapApi:
         self._active_job_id: Optional[str] = None
         self._active_cancel_event: Optional[threading.Event] = None
         self._active_proc: Optional[subprocess.Popen] = None
+        self._posix_maximized = False
 
     def _bind_window(self, window: webview.Window) -> None:
         self._window = window
@@ -273,7 +301,16 @@ class ClipTapApi:
                     return result_holder
             except Exception:
                 pass
-        return {"maximized": False}
+        try:
+            if self._posix_maximized:
+                self._window.restore()
+                self._posix_maximized = False
+            else:
+                self._window.maximize()
+                self._posix_maximized = True
+            return {"maximized": self._posix_maximized}
+        except Exception:
+            return {"maximized": False}
 
     def window_close(self) -> None:
         self._shutdown()
@@ -324,7 +361,7 @@ class ClipTapApi:
         return engine.save_config(cfg)
 
     def read_clipboard(self) -> str:
-        return _read_windows_clipboard().strip()
+        return _read_clipboard().strip()
 
     def open_download_folder(self) -> None:
         engine.open_folder()
@@ -622,7 +659,7 @@ def main() -> None:
     window.events.shown += lambda: _apply_frameless_polish(window, start_maximized=True)
     window.events.closing += lambda: api._shutdown()
 
-    icon_file = engine.ICON_PATH if os.path.isfile(engine.ICON_PATH) else None
+    icon_file = engine.ICON_PATH if (os.name == "nt" and os.path.isfile(engine.ICON_PATH)) else None
     webview.start(
         gui="edgechromium" if os.name == "nt" else None,
         http_server=True,

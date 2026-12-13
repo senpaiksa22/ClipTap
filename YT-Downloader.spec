@@ -1,28 +1,39 @@
 # -*- mode: python ; coding: utf-8 -*-
-# PyInstaller spec file for ClipTap v2.0 (pywebview / WebView2)
+# Cross-platform PyInstaller spec for ClipTap v2.0 (Windows WebView2, macOS WebKit, Linux GTK)
 
+import os
+import sys
 from PyInstaller.utils.hooks import collect_all
+
+IS_WIN = sys.platform == 'win32'
+IS_MAC = sys.platform == 'darwin'
 
 block_cipher = None
 
 webview_datas, webview_binaries, webview_hidden = collect_all('webview')
-clr_datas, clr_binaries, clr_hidden = collect_all('clr_loader')
-pynet_datas, pynet_binaries, pynet_hidden = collect_all('pythonnet')
+extra_datas, extra_binaries, extra_hidden = [], [], []
+
+if IS_WIN:
+    for pkg in ('clr_loader', 'pythonnet'):
+        d, b, h = collect_all(pkg)
+        extra_datas += d
+        extra_binaries += b
+        extra_hidden += h
+    extra_hidden.append('clr')
 
 a = Analysis(
     ['main.py'],
     pathex=[],
-    binaries=webview_binaries + clr_binaries + pynet_binaries,
+    binaries=webview_binaries + extra_binaries,
     datas=[
         ('web', 'web'),
         ('logo80.ico', '.'),
-    ] + webview_datas + clr_datas + pynet_datas,
+    ] + webview_datas + extra_datas,
     hiddenimports=[
         'engine',
         'bottle',
         'proxy_tools',
-        'clr',
-    ] + webview_hidden + clr_hidden + pynet_hidden,
+    ] + webview_hidden + extra_hidden,
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
@@ -35,6 +46,8 @@ a = Analysis(
 
 pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
 
+icon_file = 'logo80.ico' if IS_WIN else ('logo.icns' if (IS_MAC and os.path.exists('logo.icns')) else None)
+
 exe = EXE(
     pyz,
     a.scripts,
@@ -44,14 +57,14 @@ exe = EXE(
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
-    upx=True,
+    upx=IS_WIN,
     console=False,
     disable_windowed_traceback=False,
     argv_emulation=False,
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon='logo80.ico',
+    icon=icon_file,
 )
 
 coll = COLLECT(
@@ -60,7 +73,20 @@ coll = COLLECT(
     a.zipfiles,
     a.datas,
     strip=False,
-    upx=True,
+    upx=IS_WIN,
     upx_exclude=[],
     name='ClipTap',
 )
+
+if IS_MAC:
+    app = BUNDLE(
+        coll,
+        name='ClipTap.app',
+        icon=icon_file,
+        bundle_identifier='com.senpaiksa22.cliptap',
+        info_plist={
+            'CFBundleDisplayName': 'ClipTap',
+            'CFBundleShortVersionString': '2.0.0',
+            'NSHighResolutionCapable': True,
+        },
+    )

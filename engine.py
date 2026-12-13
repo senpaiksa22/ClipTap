@@ -41,7 +41,11 @@ DATA_DIR = os.path.join(os.path.expanduser("~"), ".cliptap")
 
 os.makedirs(DATA_DIR, exist_ok=True)
 
-DEFAULT_DOWNLOAD_DIR = os.path.join(os.path.expanduser("~"), "Videos", "ClipTap")
+DEFAULT_DOWNLOAD_DIR = (
+    os.path.join(os.path.expanduser("~"), "Movies", "ClipTap")
+    if sys.platform == "darwin"
+    else os.path.join(os.path.expanduser("~"), "Videos", "ClipTap")
+)
 CONFIG_FILE = os.path.join(DATA_DIR, "config.json")
 COOKIES_FILE = os.path.join(DATA_DIR, "cookies.txt")
 HISTORY_FILE = os.path.join(DATA_DIR, "history.json")
@@ -81,19 +85,32 @@ migrate_legacy_files()
 
 
 # ─── 2. اكتشاف الأدوات الخارجية (yt-dlp / ffmpeg / JS Runtime) ───────────────
+def _candidate_bin_dirs() -> list[str]:
+    dirs = [APP_DIR]
+    if RESOURCE_DIR and RESOURCE_DIR not in dirs:
+        dirs.append(RESOURCE_DIR)
+    if sys.platform == "darwin":
+        mac_res = os.path.normpath(os.path.join(APP_DIR, "..", "Resources"))
+        if mac_res not in dirs:
+            dirs.append(mac_res)
+    return dirs
+
+
 def get_ytdlp_path() -> str:
     exe_name = "yt-dlp.exe" if os.name == "nt" else "yt-dlp"
-    local_bin = os.path.join(APP_DIR, exe_name)
-    if os.path.isfile(local_bin):
-        return local_bin
+    for d in _candidate_bin_dirs():
+        cand = os.path.join(d, exe_name)
+        if os.path.isfile(cand):
+            return cand
     found = shutil.which("yt-dlp")
-    return found or local_bin
+    return found or os.path.join(APP_DIR, exe_name)
 
 
 def get_ffmpeg_dir() -> Optional[str]:
     exe_name = "ffmpeg.exe" if os.name == "nt" else "ffmpeg"
-    if os.path.isfile(os.path.join(APP_DIR, exe_name)):
-        return APP_DIR
+    for d in _candidate_bin_dirs():
+        if os.path.isfile(os.path.join(d, exe_name)):
+            return d
     found = shutil.which("ffmpeg")
     return os.path.dirname(found) if found else None
 
