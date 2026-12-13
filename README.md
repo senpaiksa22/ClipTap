@@ -2,6 +2,10 @@
 
 A sleek, native Windows desktop media & clip downloader supporting **1,000+ platforms** — built with Python, **pywebview (WebView2)**, **yt-dlp**, and **FFmpeg**.
 
+<p align="center">
+  <a href="README.ar.md"><b>🇸🇦 اقرأ التوثيق الكامل بالعربية (Arabic README)</b></a>
+</p>
+
 ![Version](https://img.shields.io/badge/Version-2.0.0-ff3b5c?style=for-the-badge)
 ![Python](https://img.shields.io/badge/Python-3.10+-3776ab?style=for-the-badge&logo=python&logoColor=white)
 ![WebView2](https://img.shields.io/badge/Desktop-WebView2_Native-0078d4?style=for-the-badge)
@@ -90,7 +94,9 @@ ClipTap/
 ├── requirements.txt     # Python dependencies (pywebview, pyinstaller)
 ├── logo80.ico           # Application icon
 ├── .gitignore
-└── README.md
+├── LICENSE
+├── README.md
+└── README.ar.md
 ```
 
 ---
