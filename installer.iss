@@ -1,5 +1,6 @@
 ; ──────────────────────────────────────────────────────────
-;  ClipTap v2.0 — Modern Per-User Windows Installer (Inno Setup)
+;  ClipTap v2.0 — Modern Dark Per-User Windows Installer (Inno Setup 6)
+;  Forced Dark Mode + Multilingual (Arabic, English & major languages)
 ;  Installs cleanly to %LOCALAPPDATA%\ClipTap without UAC prompts
 ; ──────────────────────────────────────────────────────────
 
@@ -22,20 +23,32 @@ AppUpdatesURL={#MyAppURL}
 PrivilegesRequired=lowest
 DefaultDirName={localappdata}\{#MyAppName}
 DefaultGroupName={#MyAppName}
-DisableWelcomePage=yes
+DisableWelcomePage=no
 DisableProgramGroupPage=yes
 AllowNoIcons=yes
+ShowLanguageDialog=yes
 OutputDir=installer_output
 OutputBaseFilename=ClipTap-Setup-v{#MyAppVersion}
 SetupIconFile={#MyAppIcon}
 UninstallDisplayIcon={app}\{#MyAppIcon}
 Compression=lzma2/ultra64
 SolidCompression=yes
-WizardStyle=modern
+; ثيم داكن أصلي بنفس أسلوب Kairos (Inno Setup 6.6+)
+WizardStyle=modern dark
 MinVersion=10.0
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "arabic"; MessagesFile: "compiler:Languages\Arabic.isl"
+Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
+Name: "french"; MessagesFile: "compiler:Languages\French.isl"
+Name: "german"; MessagesFile: "compiler:Languages\German.isl"
+Name: "turkish"; MessagesFile: "compiler:Languages\Turkish.isl"
+Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
+Name: "portuguese"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
+Name: "italian"; MessagesFile: "compiler:Languages\Italian.isl"
+Name: "japanese"; MessagesFile: "compiler:Languages\Japanese.isl"
+Name: "korean"; MessagesFile: "compiler:Languages\Korean.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
