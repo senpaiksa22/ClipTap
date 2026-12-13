@@ -1,78 +1,58 @@
 @echo off
-title ClipTap Build Script
+title ClipTap v2.0 Build Script
 echo ========================================
-echo    ClipTap - Build Script
+echo    ClipTap v2.0 - Build Script
 echo ========================================
 echo.
 
-:: Step 1: Check Python
 echo [1/4] Checking Python...
 python --version >nul 2>&1
 if errorlevel 1 (
-    echo ERROR: Python not found! Install Python 3.8+ first.
+    echo ERROR: Python not found! Install Python 3.10+ first.
     pause
     exit /b 1
 )
-echo       Python found.
-echo.
 
-:: Step 2: Install dependencies
 echo [2/4] Installing dependencies...
-pip install eel pyinstaller
+pip install -r requirements.txt
 if errorlevel 1 (
     echo ERROR: Failed to install dependencies!
     pause
     exit /b 1
 )
-echo       Dependencies installed.
-echo.
 
-:: Step 3: Build EXE with PyInstaller (using python -m to avoid PATH issues)
-echo [3/4] Building EXE (this may take a minute)...
+echo [3/4] Building ClipTap.exe (WebView2 native app)...
 python -m PyInstaller --clean --noconfirm YT-Downloader.spec
 if errorlevel 1 (
-    echo ERROR: Build failed!
+    echo ERROR: PyInstaller build failed!
     pause
     exit /b 1
 )
-echo       Build complete.
-echo.
 
-:: Step 4: Copy external binaries to dist folder
-echo [4/4] Copying external files to dist...
+echo [4/4] Copying external binaries to dist\ClipTap...
 set DIST=dist\ClipTap
 
-:: Copy yt-dlp.exe if it exists in project root
-if exist "yt-dlp.exe" (
-    copy /Y "yt-dlp.exe" "%DIST%\yt-dlp.exe" >nul
-    echo       Copied yt-dlp.exe
-)
+if exist "yt-dlp.exe" copy /Y "yt-dlp.exe" "%DIST%\yt-dlp.exe" >nul
+if exist "ffmpeg.exe" copy /Y "ffmpeg.exe" "%DIST%\ffmpeg.exe" >nul
+if exist "ffprobe.exe" copy /Y "ffprobe.exe" "%DIST%\ffprobe.exe" >nul
+if exist "logo80.ico" copy /Y "logo80.ico" "%DIST%\logo80.ico" >nul
 
-:: Copy ffmpeg.exe if it exists
-if exist "ffmpeg.exe" (
-    copy /Y "ffmpeg.exe" "%DIST%\ffmpeg.exe" >nul
-    echo       Copied ffmpeg.exe
-)
-
-:: Copy ffprobe.exe if it exists
-if exist "ffprobe.exe" (
-    copy /Y "ffprobe.exe" "%DIST%\ffprobe.exe" >nul
-    echo       Copied ffprobe.exe
-)
-
-:: Copy icon
-if exist "logo80.ico" (
-    copy /Y "logo80.ico" "%DIST%\logo80.ico" >nul
-    echo       Copied logo80.ico
+echo.
+echo [Optional] Building Setup.exe with Inno Setup 6...
+set ISCC1=%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe
+set ISCC2=C:\Program Files (x86)\Inno Setup 6\ISCC.exe
+if exist "%ISCC1%" (
+    "%ISCC1%" installer.iss
+) else if exist "%ISCC2%" (
+    "%ISCC2%" installer.iss
+) else (
+    echo Inno Setup 6 not found. Skipped Setup.exe creation.
 )
 
 echo.
 echo ========================================
-echo    BUILD SUCCESSFUL!
-echo    Output: %DIST%\ClipTap.exe
+echo    BUILD COMPLETE!
+echo    App:       %DIST%\ClipTap.exe
+echo    Installer: installer_output\ClipTap-Setup-v2.0.0.exe
 echo ========================================
-echo.
-echo You can now run the installer script
-echo with Inno Setup to create Setup.exe
-echo.
 pause

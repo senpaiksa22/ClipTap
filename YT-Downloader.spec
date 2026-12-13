@@ -1,30 +1,32 @@
 # -*- mode: python ; coding: utf-8 -*-
-# PyInstaller spec file for YT Downloader
+# PyInstaller spec file for ClipTap v2.0 (pywebview / WebView2)
 
-import os
+from PyInstaller.utils.hooks import collect_all
 
 block_cipher = None
+
+webview_datas, webview_binaries, webview_hidden = collect_all('webview')
+clr_datas, clr_binaries, clr_hidden = collect_all('clr_loader')
+pynet_datas, pynet_binaries, pynet_hidden = collect_all('pythonnet')
 
 a = Analysis(
     ['main.py'],
     pathex=[],
-    binaries=[],
+    binaries=webview_binaries + clr_binaries + pynet_binaries,
     datas=[
-        ('web', 'web'),          # Frontend UI files
-    ],
+        ('web', 'web'),
+        ('logo80.ico', '.'),
+    ] + webview_datas + clr_datas + pynet_datas,
     hiddenimports=[
-        'eel',
-        'bottle_websocket',
-        'geventwebsocket',
-        'geventwebsocket.handler',
-        'geventwebsocket.websocket',
-        'gevent',
-        'greenlet',
-    ],
+        'engine',
+        'bottle',
+        'proxy_tools',
+        'clr',
+    ] + webview_hidden + clr_hidden + pynet_hidden,
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=[],
+    excludes=['tkinter', 'eel', 'gevent', 'greenlet'],
     win_no_prefer_redirects=False,
     win_private_assemblies=False,
     cipher=block_cipher,
@@ -43,13 +45,13 @@ exe = EXE(
     bootloader_ignore_signals=False,
     strip=False,
     upx=True,
-    console=False,               # No console window
+    console=False,
     disable_windowed_traceback=False,
     argv_emulation=False,
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon='logo80.ico',           # App icon
+    icon='logo80.ico',
 )
 
 coll = COLLECT(

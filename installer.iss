@@ -1,12 +1,12 @@
 ; ──────────────────────────────────────────────────────────
-;  YT-Downloader — Inno Setup Installer Script
-;  Creates a professional Setup.exe with install wizard
+;  ClipTap v2.0 — Modern Per-User Windows Installer (Inno Setup)
+;  Installs cleanly to %LOCALAPPDATA%\ClipTap without UAC prompts
 ; ──────────────────────────────────────────────────────────
 
 #define MyAppName "ClipTap"
-#define MyAppVersion "1.0.0"
-#define MyAppPublisher "senpai_ksa22"
-#define MyAppURL "https://github.com/senpai_ksa22/yt-downloader"
+#define MyAppVersion "2.0.0"
+#define MyAppPublisher "senpaiksa22"
+#define MyAppURL "https://github.com/senpaiksa22/yt-downloader"
 #define MyAppExeName "ClipTap.exe"
 #define MyAppIcon "logo80.ico"
 
@@ -18,23 +18,20 @@ AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}
 AppUpdatesURL={#MyAppURL}
-DefaultDirName={autopf}\{#MyAppName}
+; تثبيت سريع في AppData\Local مثل Kairos و Discord بدون طلب صلاحيات أدمن (UAC)
+PrivilegesRequired=lowest
+DefaultDirName={localappdata}\{#MyAppName}
 DefaultGroupName={#MyAppName}
+DisableWelcomePage=yes
+DisableProgramGroupPage=yes
 AllowNoIcons=yes
-; Output installer location and name
 OutputDir=installer_output
 OutputBaseFilename=ClipTap-Setup-v{#MyAppVersion}
-; App icon
 SetupIconFile={#MyAppIcon}
 UninstallDisplayIcon={app}\{#MyAppIcon}
-; Compression
 Compression=lzma2/ultra64
 SolidCompression=yes
-; Modern look
 WizardStyle=modern
-; Require admin for Program Files install
-PrivilegesRequired=admin
-; Minimum Windows version
 MinVersion=10.0
 
 [Languages]
@@ -44,18 +41,13 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
 [Files]
-; Main application files from PyInstaller dist
-Source: "dist\ClipTap\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-; Icon
+; نسخ ملفات التطبيق المبنية مع استبعاد أي ملفات شخصية (كوكيز أو إعدادات)
+Source: "dist\ClipTap\*"; DestDir: "{app}"; Excludes: "cookies.txt,config.json,history.json"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "logo80.ico"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\{#MyAppIcon}"
-Name: "{group}\Uninstall {#MyAppName}"; Filename: "{uninstallexe}"
+Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\{#MyAppIcon}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\{#MyAppIcon}"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
-
-[UninstallDelete]
-Type: filesandordirs; Name: "{app}\config.json"
